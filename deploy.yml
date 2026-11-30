@@ -1,68 +1,47 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
-    - name: "Get registry credentials from vault"
-      include_role:
-        name: "use"
-        tasks_from: helper/get_docker_registry_credentials.yml
-      loop: "{{ docker_registries_vault_paths|default([]) }}"
-      loop_control:
-        loop_var: docker_registry_vault_path
-      # vars:
-      #   no_log: true #uncomment and adapt to debug
-
-
+# Contract: ansible_service (see docs/development/playbook-migration.md of the SLM)
+#   service_id, manifest_file             extra vars of the caller
+#   slm_secrets.refs.docker_registry_<i>  {address, username, password} of the docker registries of the service offering
 - name: "Deploy"
-  hosts: all
-  run_once: yes
-  gather_facts: yes
-  become: yes
+  hosts: ssh
+  run_once: true
+  gather_facts: true
+  become: true
   vars:
     ansible_python_interpreter: /usr/bin/python3
   tasks:
-    - set_fact:
-        docker_registries: "{{ hostvars['localhost']['docker_registries'] }}"
-      when: "(docker_registries_vault_paths is defined) and (docker_registries_vault_paths|length > 0)"
-      # vars:
-      #   no_log: true #uncomment and adapt to debug
+    - name: "Collect docker registry credentials"
+      ansible.builtin.set_fact:
+        docker_registries: >-
+          {{ (slm_secrets.refs | default({})) | dict2items
+             | selectattr('key', 'match', '^docker_registry')
+             | map(attribute='value') | list }}
+      no_log: true
 
-    - name: "Login to required Image Registries"
-      when: "(docker_registries is defined) and (docker_registries|length > 0)"
-      # vars:
-      #   no_log: true #uncomment and adapt to debug
-      block:
-        - name: "Create list of auth configs"
-          set_fact:
-            auth_configs: |-
-              [
-              {% for item in docker_registries %}
-                {
-                  "name": "{{ 'cred-' + item.address }}",
-                  "address": "{{ item.address }}",
-                  "config": {
-                    "auths":{
-                      "{{ item.address }}":{
-                        "username":"{{ item.username }}",
-                        "password":"{{ item.password }}",
-                        "auth":"{{ (item.username +':'+ item.password) | b64encode}}" 
-                      }
-                    }
+    - name: "Create list of auth configs"
+      ansible.builtin.set_fact:
+        auth_configs: |-
+          [
+          {% for item in docker_registries %}
+            {
+              "name": "{{ 'cred-' + item.address }}",
+              "address": "{{ item.address }}",
+              "config": {
+                "auths":{
+                  "{{ item.address }}":{
+                    "username":"{{ item.username }}",
+                    "password":"{{ item.password }}",
+                    "auth":"{{ (item.username +':'+ item.password) | b64encode }}"
                   }
-                },
-              {% endfor %}
-              ]
-          no_log: "{{ no_log | default(true) }}"
+                }
+              }
+            },
+          {% endfor %}
+          ]
+      when: docker_registries | length > 0
+      no_log: true
 
     - name: Include K3s deploy.yml
-      include_role:
+      ansible.builtin.include_role:
         name: use
         tasks_from: deploy.yml
-      # vars:
-      #   no_log: true #uncomment and adapt to debug

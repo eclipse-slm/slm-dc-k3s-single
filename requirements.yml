@@ -1,4 +1,5 @@
 ---
+# Only for the molecule tests (vSphere); not used by the ansible_service
 roles:
   - src: "git+https://github.com/eclipse-slm/molecule_vsphere"
     scm: git
