@@ -1,4 +1,5 @@
 {
+  "id": "53972d98-fad3-4d59-bf7d-775510dd33dd",
   "capabilityClass": "DeploymentCapability",
   "playbookContract": "1.0",
   "name": "K3s-single",
