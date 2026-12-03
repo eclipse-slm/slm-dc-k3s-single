@@ -9,36 +9,48 @@
   "connection": "tcp",
   "actions": {
     "DEPLOY": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
+      "ref": "1.0.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
       "playbook": "deploy.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "UNINSTALL": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
+      "ref": "1.0.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
       "playbook": "uninstall.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "INSTALL": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
+      "ref": "1.0.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
       "playbook": "install.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     },
     "UNDEPLOY": {
-      "actionClass": "AwxAction",
+      "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
-      "awxRepo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "awxBranch": "main",
+      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
+      "ref": "1.0.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
       "playbook": "undeploy.yml",
-      "connectionTypes": ["ssh"]
+      "connectionTypes": [
+        "ssh"
+      ]
     }
   },
   "supportedDeploymentTypes": [
