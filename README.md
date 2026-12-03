@@ -1,11 +1,106 @@
-# Ansible Collection - fabos.k3s_single
+# Eclipse SLM capability: K3s single node
 
-Documentation for the collection.
+This repository is a deployment capability of [Eclipse SLM](https://github.com/eclipse-slm/slm). It installs a
+single-node [K3s](https://k3s.io) Kubernetes server on one host and deploys / undeploys services on it from Kubernetes
+manifest files.
 
-The playbooks follow the contract of the SLM `ansible_service` (see `docs/development/playbook-migration.md` in the SLM
-repository): they target the inventory group `ssh`, receive the credentials of the image registries as
-`slm_secrets.refs.docker_registry_<i>` and install nothing at job start. The collections of
-`collections/requirements.yml` are baked into the image `ghcr.io/eclipse-slm/ansible-ee-k3s-single`.
+- **INSTALL** (`install.yml`, role `setup`): installs the Python package `kubernetes` on the host (apt on Ubuntu and
+  Debian, pip / dnf on CentOS), downloads the official installer from `https://get.k3s.io` and installs K3s as server
+  (`server --cluster-init --node-external-ip <ansible_host>`, node name `k3s-single-node`). K3s `v1.36.0+k3s1` is
+  installed by default, `v1.34.7+k3s1` on Ubuntu <= 20.04 and CentOS < 9. On Raspbian, `cgroup_enable=memory
+  cgroup_memory=1` is added to `/boot/cmdline.txt` and the host is rebooted if needed. The installation is skipped if
+  K3s is already installed (`/var/lib/rancher/k3s/server/node-token` exists).
+- **UNINSTALL** (`uninstall.yml`): runs `/usr/local/bin/k3s-uninstall.sh`, if present.
+- **DEPLOY** (`deploy.yml`, role `use`): creates the namespace `service_id` and applies every document of
+  `manifest_file` in it, using the kubeconfig `/etc/rancher/k3s/k3s.yaml` of the host. For each docker registry in
+  `slm_secrets.refs.docker_registry_<i>` whose address occurs in a container image of a `Deployment`, a
+  `kubernetes.io/dockerconfigjson` secret is created and added to the `imagePullSecrets` of the deployment.
+- **UNDEPLOY** (`undeploy.yml`): deletes the namespace `service_id` (and everything in it).
+
+Tested OS (molecule scenarios): Ubuntu 18.04 - 24.04, Debian 11 - 13, CentOS 7 - 10, Raspbian. The capability supports
+the deployment type `KUBERNETES` and has no cluster member types (one host, connection type `ssh`).
+
+### Parameters
+
+| Action | Variable | Description |
+|---|---|---|
+| INSTALL | `k3s_exec` (optional) | Additional arguments for `k3s server` |
+| INSTALL | `k3s_version` (optional) | K3s version to install, e.g. `v1.36.0+k3s1` |
+| DEPLOY | `service_id` | Id of the service instance; used as namespace |
+| DEPLOY | `manifest_file` | Content of the Kubernetes manifest file (one or more YAML documents) |
+| DEPLOY | `slm_secrets.refs.docker_registry_<i>` (optional) | `{address, username, password}` of private registries |
+| UNDEPLOY | `service_id` | Id of the service instance whose namespace is deleted |
+
+The playbooks return no results (`set_stats`).
+
+## Usage with Eclipse SLM
+
+1. Import the capability in the SLM by repository URL and tag (*Resource Management → Capabilities → Import*), e.g.
+   `https://github.com/eclipse-slm/slm-dc-k3s-single` and tag `1.1.0`. The SLM fills `repo` and `ref` of every action
+   from this URL and tag and replaces `${capability.version}` in the image with the tag.
+2. Install the capability on a resource (connection type `ssh`) in the SLM UI.
+3. Deploy service offerings of deployment type `KUBERNETES` on the resource.
+
+The playbooks follow the contract of the SLM `ansible_service` (playbook contract `1.0`, see
+`docs/development/playbook-migration.md` in the SLM repository): they target the inventory group `ssh`, receive the
+credentials of the image registries as `slm_secrets.refs.docker_registry_<i>` and install nothing at job start.
+
+## Usage without Eclipse SLM
+
+The playbooks can be run with plain `ansible-playbook`. Inventory (`inventory.ini`); the host must be in the group
+`ssh` and reachable as a user with `sudo`:
+
+```ini
+[ssh]
+k3s-host ansible_host=192.168.1.10 ansible_user=ubuntu
+```
+
+Extra vars for DEPLOY / UNDEPLOY (`vars.yml`; INSTALL and UNINSTALL need none):
+
+```yaml
+service_id: my-service
+manifest_file: |
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: nginx
+  spec:
+    selector:
+      matchLabels: {app: nginx}
+    template:
+      metadata:
+        labels: {app: nginx}
+      spec:
+        containers:
+          - name: nginx
+            image: nginx:1.27
+# optional, for private registries
+# slm_secrets:
+#   refs:
+#     docker_registry_0: {address: registry.example.com, username: user, password: secret}
+```
+
+Dependencies, either
+
+- installed locally: `ansible-galaxy collection install -r collections/requirements.yml` (the playbooks need no
+  roles; `roles/requirements.yml` only lists a role for the molecule tests), then
+
+  ```bash
+  ansible-playbook -i inventory.ini install.yml
+  ansible-playbook -i inventory.ini deploy.yml -e @vars.yml
+  ```
+
+- or by running inside the execution environment image of the capability (working directory `/runner`, user
+  `1000:0`, home `/home/runner`; the SSH keys must be readable by uid 1000):
+
+  ```bash
+  docker run --rm -v "$PWD:/runner/project" -v ~/.ssh:/home/runner/.ssh:ro \
+    ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0 \
+    ansible-playbook -i /runner/project/inventory.ini /runner/project/deploy.yml -e @/runner/project/vars.yml
+  ```
+
+The kubeconfig of the cluster is `/etc/rancher/k3s/k3s.yaml` on the host (readable by root; its server address is
+`https://127.0.0.1:6443`).
 
 ## Execution environment
 
@@ -19,6 +114,23 @@ The playbooks of this capability run in their own execution environment image
   `roles/requirements.yml`.
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
-`eclipse-slm/slm`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-k3s-single:X.Y.Z`, the branch `main` builds
-`:main`, pull requests only build. The capability definition (`capability.json`) references the image and the git
-`ref` of the playbooks with the same tag, e.g. `ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0` and `1.1.0`.
+`eclipse-slm/slm`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-k3s-single:X.Y.Z`, the branch
+`main` builds `:main`, pull requests only build. `capability.json` references the image as
+`ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}`; the SLM replaces the placeholder with the imported
+tag, so playbooks and image always have the same version.
+
+## Compatibility
+
+| SLM version | capability version | playbook contract | notes |
+|---|---|---|---|
+| 1.3.0 | 1.0.0 | – | AWX based execution |
+| 1.4.0 | 1.0.0 | – | AWX based execution |
+| 1.5.0 | 1.1.0 | 1.0 | `ansible_service` |
+
+From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): a capability
+is compatible if its contract has the same major version as the one of the SLM and a minor version less than or equal
+to it; the SLM rejects incompatible capabilities at import.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
