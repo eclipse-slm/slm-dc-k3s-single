@@ -2,7 +2,7 @@
 dependency:
   name: galaxy
 driver:
-  name: delegated
+  name: default
 platforms:
   - name: ${RASPI_1_ADDRESS}
     address: ${RASPI_1_ADDRESS}
@@ -44,5 +44,6 @@ provisioner:
   playbooks:
     create: ../default-raspbian/create.yml
     destroy: ../default-raspbian/destroy.yml
+    prepare: ../install-raspbian/converge.yml
 verifier:
   name: ansible
