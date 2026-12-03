@@ -12,8 +12,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
       "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0",
       "playbook": "deploy.yml",
       "connectionTypes": [
         "ssh"
@@ -23,8 +23,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
       "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -34,8 +34,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
       "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
@@ -45,8 +45,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
       "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:1.1.0",
       "playbook": "undeploy.yml",
       "connectionTypes": [
         "ssh"

@@ -1,5 +1,4 @@
 ---
-# Source of truth for the image ghcr.io/eclipse-slm/ansible-ee-k3s-single
-# (SLM: ansible_service/ee/capabilities/k3s-single). Nothing is installed at job start.
+# Must match execution-environment/requirements.yml, which is baked into the image ghcr.io/eclipse-slm/ansible-ee-k3s-single. Nothing is installed at job start.
 collections:
   - name: kubernetes.core
