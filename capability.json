@@ -1,5 +1,7 @@
 {
+  "id": "53972d98-fad3-4d59-bf7d-775510dd33dd",
   "capabilityClass": "DeploymentCapability",
+  "playbookContract": "1.0",
   "name": "K3s-single",
   "logo": "mdi-alpha-k-box",
   "type": [
@@ -11,9 +13,7 @@
     "DEPLOY": {
       "actionClass": "AnsibleAction",
       "actionType": "DEPLOY",
-      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}",
       "playbook": "deploy.yml",
       "connectionTypes": [
         "ssh"
@@ -22,9 +22,7 @@
     "UNINSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
-      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -33,9 +31,7 @@
     "INSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
-      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
@@ -44,9 +40,7 @@
     "UNDEPLOY": {
       "actionClass": "AnsibleAction",
       "actionType": "UNDEPLOY",
-      "repo": "https://github.com/eclipse-slm/slm-dc-k3s-single",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${slm.version}",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}",
       "playbook": "undeploy.yml",
       "connectionTypes": [
         "ssh"
