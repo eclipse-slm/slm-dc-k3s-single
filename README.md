@@ -115,7 +115,7 @@ The playbooks of this capability run in their own execution environment image
   `roles/requirements.yml`.
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
-`eclipse-slm/slm`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-k3s-single:X.Y.Z`, the branch
+`eclipse-slm/slm-ansible-service`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-k3s-single:X.Y.Z`, the branch
 `main` builds `:main`, pull requests only build. `capability.json` references the image as
 `ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}`; the SLM replaces the placeholder with the imported
 tag, so playbooks and image always have the same version.
@@ -147,8 +147,8 @@ to GitHub.
 
 There are **no container tests** in GitHub Actions for this capability: k3s needs a kernel of its own (cgroups, kernel
 modules, iptables / nftables of the cluster network); a container on the shared kernel of a GitHub runner would not test
-that. Approach and limits: `ansible_service/ee/README.md` (section *Molecule tests*) in
-[eclipse-slm/slm](https://github.com/eclipse-slm/slm).
+that. Approach and limits: `ee/README.md` (section *Molecule tests*) in
+[eclipse-slm/slm-ansible-service](https://github.com/eclipse-slm/slm-ansible-service).
 
 ### Test matrix
 
