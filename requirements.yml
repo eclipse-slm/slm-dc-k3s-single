@@ -1,7 +1,7 @@
 ---
-# Only for the molecule tests (vSphere); not used by the ansible_service
+# Only for the molecule tests on Jenkins (create/destroy of the OpenStack VMs); not used by the ansible_service and not
+# part of the execution environment. The modules it uses (openstack.cloud, community.crypto, openstacksdk, openstack CLI)
+# are part of the test image <image>:<tag>-molecule.
 roles:
-  - src: "git+https://github.com/eclipse-slm/molecule_vsphere"
-    scm: git
-    version: main
-    name: molecule_vsphere
+  - name: ipa-big.molecule_openstack
+    version: 1.0.10

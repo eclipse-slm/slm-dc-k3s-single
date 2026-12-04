@@ -1,5 +1,4 @@
 ---
-# The playbooks need no roles at run time; ipa-big.molecule_openstack is only used by the molecule scenarios.
-roles:
-  - name: ipa-big.molecule_openstack
-    version: 1.0.10
+# Must match execution-environment/roles.yml, which is baked into the image ghcr.io/eclipse-slm/ansible-ee-k3s-single.
+# The playbooks need no roles. The test-only role ipa-big.molecule_openstack is in the root requirements.yml.
+roles: []

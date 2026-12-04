@@ -17,8 +17,9 @@ manifest files.
   `kubernetes.io/dockerconfigjson` secret is created and added to the `imagePullSecrets` of the deployment.
 - **UNDEPLOY** (`undeploy.yml`): deletes the namespace `service_id` (and everything in it).
 
-Tested OS (molecule scenarios): Ubuntu 18.04 - 24.04, Debian 11 - 13, CentOS 7 - 10, Raspbian. The capability supports
-the deployment type `KUBERNETES` and has no cluster member types (one host, connection type `ssh`).
+Molecule scenarios: Ubuntu 18.04 - 24.04, Debian 11 - 13, CentOS 7 - 10, Raspbian; tested on Jenkins: see
+[Tests](#tests). The capability supports the deployment type `KUBERNETES` and has no cluster member types (one host,
+connection type `ssh`).
 
 ### Parameters
 
@@ -83,7 +84,7 @@ manifest_file: |
 Dependencies, either
 
 - installed locally: `ansible-galaxy collection install -r collections/requirements.yml` (the playbooks need no
-  roles; `roles/requirements.yml` only lists a role for the molecule tests), then
+  roles; the root `requirements.yml` only lists a role for the molecule tests), then
 
   ```bash
   ansible-playbook -i inventory.ini install.yml
@@ -118,6 +119,53 @@ The image is built by the workflow `.github/workflows/build-execution-environmen
 `main` builds `:main`, pull requests only build. `capability.json` references the image as
 `ghcr.io/eclipse-slm/ansible-ee-k3s-single:${capability.version}`; the SLM replaces the placeholder with the imported
 tag, so playbooks and image always have the same version.
+
+## Tests
+
+The playbooks are tested with molecule **in the execution environment of the capability**, i.e. with exactly the
+ansible-core, collections, roles and Python packages the SLM runs them with
+([eclipse-slm/slm#97](https://github.com/eclipse-slm/slm/issues/97)). The test image
+`ghcr.io/eclipse-slm/ansible-ee-k3s-single:<tag>-molecule` is the execution environment plus molecule and the molecule
+drivers (OpenStack, vSphere, docker), built by `.github/workflows/build-execution-environment.yml` next to the execution
+environment (tag `X.Y.Z` -> `:X.Y.Z-molecule`, `main` -> `:main-molecule`, pull requests build only).
+
+**VM tests on Jenkins** (`Jenkinsfile`, OpenStack): one parallel branch per platform runs in the test image (as root)
+and
+
+1. installs the test-only create/destroy role `ipa-big.molecule_openstack` 1.0.10 from the root `requirements.yml`
+   (nothing of the execution environment is installed at test time),
+2. creates the VMs (1 VM per platform) and runs install, uninstall (role `setup`; the deploy / undeploy steps are
+   commented out) as molecule scenarios `<step>-<platform>`,
+3. destroys the VMs.
+
+Image: `ghcr.io/eclipse-slm/ansible-ee-k3s-single:<tag>-molecule` for a tag build, `:main-molecule` for all other
+builds; the job parameter / environment variable `MOLECULE_TEST_IMAGE` overrides it. Branch builds therefore use the
+execution environment of `main`: a change of `execution-environment/` is tested on Jenkins only after its merge (the
+pull request build of the image in GitHub Actions covers the image itself). Credentials: `OS_AUTH_URL`, `OS_USERNAME`,
+`OS_PASSWORD` (Jenkins credential `openstack-credentials`, application credential). Jenkins does not report its results
+to GitHub.
+
+There are **no container tests** in GitHub Actions for this capability: k3s needs a kernel of its own (cgroups, kernel
+modules, iptables / nftables of the cluster network); a container on the shared kernel of a GitHub runner would not test
+that. Approach and limits: `ansible_service/ee/README.md` (section *Molecule tests*) in
+[eclipse-slm/slm](https://github.com/eclipse-slm/slm).
+
+### Test matrix
+
+| Operating system | Jenkins (OpenStack VMs) | GitHub Actions (containers) |
+|---|---|---|
+| Ubuntu 24.04 | ✓ `Ubuntu 24.04 64-bit` | – |
+| Ubuntu 22.04 | ✓ `Ubuntu 22.04 64-bit` | – |
+| Ubuntu 20.04 | ✓ `Ubuntu 20.04 64-bit (Ansible)` | – |
+| Ubuntu 18.04 | ✓ `Ubuntu 18.04 64-bit (Ansible)` | – |
+| Debian 13 | ✓ `Debian 13 64-bit` | – |
+| Debian 12 | ✓ `Debian 12 64-bit` | – |
+| Debian 11 | ✓ `Debian 11 64-bit (Ansible)` | – |
+| CentOS 10 Stream | ✓ `CentOS 10 Stream 64-bit` | – |
+| CentOS 9 Stream | ✓ `CentOS 9 Stream 64-bit` | – |
+| CentOS 8 | ✓ `CentOS 8 64-bit (Ansible)` | – |
+| CentOS 7 | ✓ `CentOS 7 64-bit (Ansible)` | – |
+| Raspbian | – (scenarios disabled) | – |
 
 ## Compatibility
 
