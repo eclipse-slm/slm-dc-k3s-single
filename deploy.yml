@@ -18,27 +18,19 @@
              | map(attribute='value') | list }}
       no_log: true
 
+    # Built as a real list: since ansible-core 2.19 a template that renders JSON text stays a string
+    # (no implicit literal_eval), which 'loop' would reject.
     - name: "Create list of auth configs"
       ansible.builtin.set_fact:
-        auth_configs: |-
-          [
-          {% for item in docker_registries %}
-            {
-              "name": "{{ 'cred-' + item.address }}",
-              "address": "{{ item.address }}",
-              "config": {
-                "auths":{
-                  "{{ item.address }}":{
-                    "username":"{{ item.username }}",
-                    "password":"{{ item.password }}",
-                    "auth":"{{ (item.username +':'+ item.password) | b64encode }}"
-                  }
-                }
-              }
-            },
-          {% endfor %}
-          ]
-      when: docker_registries | length > 0
+        auth_configs: >-
+          {{ auth_configs | default([]) + [{
+               'name': 'cred-' ~ item.address,
+               'address': item.address,
+               'config': {'auths': {item.address: {
+                 'username': item.username,
+                 'password': item.password,
+                 'auth': (item.username ~ ':' ~ item.password) | b64encode}}}}] }}
+      loop: "{{ docker_registries }}"
       no_log: true
 
     - name: Include K3s deploy.yml
