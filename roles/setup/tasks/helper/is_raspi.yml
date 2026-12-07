@@ -1,0 +1,38 @@
+---
+# Sets is_raspberry_pi: true on a Raspberry Pi, detected by
+# - the device-tree model (/sys/firmware/devicetree/base/model, e.g. "Raspberry Pi 4 Model B Rev 1.5"): any OS on
+#   Raspberry Pi hardware (Raspberry Pi OS, Ubuntu for Raspberry Pi),
+# - /etc/rpi-issue: Raspberry Pi OS, 32- and 64-bit,
+# - lsb_release -i = Raspbian: Raspberry Pi OS 32-bit, only if lsb-release is installed.
+# Ansible reports Raspberry Pi OS as distribution 'Debian' (the 64-bit variant also as lsb id 'Debian'), so neither
+# fact alone identifies it. The lsb fact is ansible_facts['lsb']['id']; ansible_facts['lsb.id'] is never defined.
+- name: Check Raspberry Pi markers
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /sys/firmware/devicetree/base/model
+    - /etc/rpi-issue
+  register: raspi_markers
+
+- name: Read device tree model
+  ansible.builtin.slurp:
+    path: /sys/firmware/devicetree/base/model
+  register: dt_model_raw
+  when: raspi_markers.results[0].stat.exists
+
+- name: Set parsed model
+  ansible.builtin.set_fact:
+    device_model: >-
+      {{ (dt_model_raw.content | b64decode | regex_replace('[^ -~]', '') | trim)
+         if raspi_markers.results[0].stat.exists else 'unknown' }}
+
+- name: Set Raspberry Pi flag
+  ansible.builtin.set_fact:
+    is_raspberry_pi: >-
+      {{ 'raspberry pi' in (device_model | lower)
+         or raspi_markers.results[1].stat.exists
+         or (ansible_facts['lsb']['id'] | default('') | lower) == 'raspbian' }}
+
+- name: Print Raspberry Pi detection result
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: model='{{ device_model }}', is_raspberry_pi={{ is_raspberry_pi }}"

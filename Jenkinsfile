@@ -16,16 +16,13 @@ def default_test_list = [
     // ["uninstall",   "use",  "cleanup",  "deploy",   "--report"]
 ]
 
+// Targets need Python >= 3.9 (ansible-core 2.22): Ubuntu 18.04/20.04 and CentOS 7/8 are no longer tested.
 def scenarios = [
-    "ubuntu1804":   default_test_list,
-    "ubuntu2004":   default_test_list,
     "ubuntu2204":   default_test_list,
     "ubuntu2404":   default_test_list,
     "debian11":     default_test_list,
     "debian12":     default_test_list,
     "debian13":     default_test_list,
-    "centos7":      default_test_list,
-    "centos8":      default_test_list,
     "centos9":      default_test_list,
     "centos10":     default_test_list
 ]

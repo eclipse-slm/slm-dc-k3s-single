@@ -7,9 +7,11 @@ manifest files.
 - **INSTALL** (`install.yml`, role `setup`): installs the Python package `kubernetes` on the host (apt on Ubuntu and
   Debian, pip / dnf on CentOS), downloads the official installer from `https://get.k3s.io` and installs K3s as server
   (`server --cluster-init --node-external-ip <ansible_host>`, node name `k3s-single-node`). K3s `v1.36.0+k3s1` is
-  installed by default, `v1.34.7+k3s1` on Ubuntu <= 20.04 and CentOS < 9. On Raspbian, `cgroup_enable=memory
-  cgroup_memory=1` is added to `/boot/cmdline.txt` and the host is rebooted if needed. The installation is skipped if
-  K3s is already installed (`/var/lib/rancher/k3s/server/node-token` exists).
+  installed by default, `v1.34.7+k3s1` on Ubuntu <= 20.04 and CentOS < 9. On a Raspberry Pi (device-tree model,
+  `/etc/rpi-issue` or `lsb_release` id `Raspbian`) whose memory cgroup controller is disabled,
+  `cgroup_memory=1 cgroup_enable=memory` is added to `/boot/firmware/cmdline.txt` (Raspberry Pi OS 12+ and Ubuntu;
+  `/boot/cmdline.txt` on older Raspberry Pi OS) and the host is rebooted, only if the parameters were added. The
+  installation is skipped if K3s is already installed (`/var/lib/rancher/k3s/server/node-token` exists).
 - **UNINSTALL** (`uninstall.yml`): runs `/usr/local/bin/k3s-uninstall.sh`, if present.
 - **DEPLOY** (`deploy.yml`, role `use`): creates the namespace `service_id` and applies every document of
   `manifest_file` in it, using the kubeconfig `/etc/rancher/k3s/k3s.yaml` of the host. For each docker registry in
@@ -17,9 +19,11 @@ manifest files.
   `kubernetes.io/dockerconfigjson` secret is created and added to the `imagePullSecrets` of the deployment.
 - **UNDEPLOY** (`undeploy.yml`): deletes the namespace `service_id` (and everything in it).
 
-Molecule scenarios: Ubuntu 18.04 - 24.04, Debian 11 - 13, CentOS 7 - 10, Raspbian; tested on Jenkins: see
-[Tests](#tests). The capability supports the deployment type `KUBERNETES` and has no cluster member types (one host,
-connection type `ssh`).
+Supported targets: hosts with Python 3.9 or newer (ansible-core 2.22): Ubuntu 22.04 / 24.04, Debian 11 - 13, CentOS
+Stream 9 / 10 (tested on Jenkins, see [Tests](#tests)) and Raspberry Pi OS (not tested automatically). Ubuntu 18.04 /
+20.04 and CentOS 7 / 8 ship an older Python: they are no longer tested and only work with a newer Python installed first
+(see [Execution environment](#execution-environment)); their molecule scenarios are kept but not run. The capability
+supports the deployment type `KUBERNETES` and has no cluster member types (one host, connection type `ssh`).
 
 ### Parameters
 
@@ -162,16 +166,13 @@ that. Approach and limits: `ee/README.md` (section *Molecule tests*) in
 |---|---|---|
 | Ubuntu 24.04 | ✓ `Ubuntu 24.04 64-bit` | – |
 | Ubuntu 22.04 | ✓ `Ubuntu 22.04 64-bit` | – |
-| Ubuntu 20.04 | ✓ `Ubuntu 20.04 64-bit (Ansible)` | – |
-| Ubuntu 18.04 | ✓ `Ubuntu 18.04 64-bit (Ansible)` | – |
 | Debian 13 | ✓ `Debian 13 64-bit` | – |
 | Debian 12 | ✓ `Debian 12 64-bit` | – |
 | Debian 11 | ✓ `Debian 11 64-bit (Ansible)` | – |
 | CentOS 10 Stream | ✓ `CentOS 10 Stream 64-bit` | – |
 | CentOS 9 Stream | ✓ `CentOS 9 Stream 64-bit` | – |
-| CentOS 8 | ✓ `CentOS 8 64-bit (Ansible)` | – |
-| CentOS 7 | ✓ `CentOS 7 64-bit (Ansible)` | – |
 | Raspbian | – (scenarios disabled) | – |
+| Ubuntu 18.04 / 20.04, CentOS 7 / 8 | – (no longer tested: Python < 3.9; scenarios kept, not run) | – |
 
 ## Compatibility
 
@@ -180,7 +181,7 @@ that. Approach and limits: `ee/README.md` (section *Molecule tests*) in
 | 1.3.0 | 1.0.0 | – | AWX based execution |
 | 1.4.0 | 1.0.0 | – | AWX based execution |
 | 1.5.0 | 1.1.0 | 1.0 | `ansible_service` |
-| 1.5.0 | `main` (next release) | 1.0 | `ansible_service`; ansible-core 2.22 (targets need Python >= 3.9) |
+| 1.5.0 | 2.0.0 | 1.0 | `ansible_service`; ansible-core 2.22 (targets need Python >= 3.9) |
 
 From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): a capability
 is compatible if its contract has the same major version as the one of the SLM and a minor version less than or equal

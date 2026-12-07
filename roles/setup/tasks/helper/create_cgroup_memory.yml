@@ -1,24 +1,78 @@
 ---
-- name: Set cgroup string and path to cmdline.txt
-  set_fact:
-    cgroup_string: "cgroup_enable=memory cgroup_memory=1"
-    cmdline_path: "/boot/cmdline.txt"
-
-- name: "Search for cgroup phrase in cmdline.txt"
-  ansible.builtin.shell: "grep -i '{{ cgroup_string }}' {{ cmdline_path }}"
-  failed_when: false
+# K3s needs the memory cgroup controller. The kernel of Raspberry Pi OS starts with it disabled; the kernel parameters
+# "cgroup_memory=1 cgroup_enable=memory" in cmdline.txt of the boot partition enable it
+# (https://docs.k3s.io/installation/requirements?os=pi): /boot/firmware/cmdline.txt since Raspberry Pi OS 12 (bookworm)
+# and on Ubuntu for Raspberry Pi, /boot/cmdline.txt on older Raspberry Pi OS releases.
+# Nothing is changed if the controller is already enabled; the host is only rebooted if the parameters were added.
+- name: Check whether the memory cgroup controller is enabled
+  ansible.builtin.shell: >-
+    grep -qw memory /sys/fs/cgroup/cgroup.controllers 2>/dev/null
+    || awk '$1 == "memory" && $4 == "1" { found = 1 } END { exit !found }' /proc/cgroups
+  register: cgroup_memory_check
   changed_when: false
-  register: grep_output
+  failed_when: false
+  check_mode: false
 
-- name: Assure cgroup memory is available
-  when: grep_output.stdout_lines | length == 0
-  ansible.builtin.lineinfile:
-    path: "{{ cmdline_path }}"
-    regexp: "^(console=.*)"
-    backrefs: yes
-    line: '\1 cgroup_enable=memory cgroup_memory=1'
-  register: lineinfile_output
+- name: Enable the memory cgroup controller
+  when: cgroup_memory_check.rc != 0
+  block:
+    - name: Look for cmdline.txt
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /boot/firmware/cmdline.txt
+        - /boot/cmdline.txt
+      register: cmdline_candidates
 
-- name: Reboot
-  when: lineinfile_output.changed
-  ansible.builtin.reboot:
+    - name: Set path to cmdline.txt
+      ansible.builtin.set_fact:
+        cmdline_path: >-
+          {{ cmdline_candidates.results | selectattr('stat.exists') | map(attribute='item') | first | default('') }}
+
+    - name: Fail if cmdline.txt is missing
+      ansible.builtin.fail:
+        msg: >-
+          The memory cgroup controller is disabled and neither /boot/firmware/cmdline.txt nor /boot/cmdline.txt
+          exists. Add "cgroup_memory=1 cgroup_enable=memory" to the kernel command line and reboot the host.
+      when: cmdline_path | length == 0
+
+    - name: Read cmdline.txt
+      ansible.builtin.slurp:
+        path: "{{ cmdline_path }}"
+      register: cmdline_raw
+
+    - name: Determine missing kernel parameters
+      ansible.builtin.set_fact:
+        cmdline_current: "{{ cmdline_raw.content | b64decode | trim }}"
+        cgroup_params_missing: >-
+          {{ ['cgroup_memory=1', 'cgroup_enable=memory']
+             | reject('in', cmdline_raw.content | b64decode | split) | list }}
+
+    # cmdline.txt must stay a single line
+    - name: Add the kernel parameters to cmdline.txt
+      ansible.builtin.copy:
+        dest: "{{ cmdline_path }}"
+        content: "{{ cmdline_current }} {{ cgroup_params_missing | join(' ') }}\n"
+        backup: true
+      register: cmdline_update
+      when: cgroup_params_missing | length > 0
+
+    - name: Fail if the parameters are set but not active
+      ansible.builtin.fail:
+        msg: >-
+          {{ cmdline_path }} already contains "cgroup_memory=1 cgroup_enable=memory", but the memory cgroup controller
+          is disabled. Reboot the host (a reboot may be pending) and run the installation again.
+      when: cgroup_params_missing | length == 0
+
+    - name: Reboot to activate the memory cgroup controller
+      ansible.builtin.reboot:
+      when: cmdline_update is changed
+
+    - name: Check the memory cgroup controller after the reboot
+      ansible.builtin.shell: >-
+        grep -qw memory /sys/fs/cgroup/cgroup.controllers 2>/dev/null
+        || awk '$1 == "memory" && $4 == "1" { found = 1 } END { exit !found }' /proc/cgroups
+      register: cgroup_memory_recheck
+      changed_when: false
+      failed_when: cgroup_memory_recheck.rc != 0
+      when: cmdline_update is changed
