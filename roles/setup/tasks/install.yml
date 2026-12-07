@@ -1,8 +1,9 @@
 ---
-- name: Create cgroup memory (Raspbian only)
-  when:
-    - ansible_facts['lsb.id'] is defined
-    - ansible_facts['lsb.id'] == 'Raspbian'
+- name: Check if device is Raspberry Pi
+  ansible.builtin.include_tasks: helper/is_raspi.yml
+
+- name: Create cgroup memory (Raspberry Pi only)
+  when: is_raspberry_pi | bool
   ansible.builtin.include_tasks: helper/create_cgroup_memory.yml
 
 - name: Include tasks for installing packages
