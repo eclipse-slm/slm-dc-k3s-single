@@ -36,7 +36,7 @@ spec:
               value: rootPass
             - name: MARIADB_USER
               value: myuser
-          image: linuxserver/mariadb:10.5.15
+          image: linuxserver/mariadb:11.8.10
           name: service
           ports:
             - containerPort: 3306
