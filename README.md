@@ -19,8 +19,9 @@ manifest files.
   `kubernetes.io/dockerconfigjson` secret is created and added to the `imagePullSecrets` of the deployment.
 - **UNDEPLOY** (`undeploy.yml`): deletes the namespace `service_id` (and everything in it).
 
-Supported targets: hosts with Python 3.9 or newer (ansible-core 2.22): Ubuntu 22.04 / 24.04, Debian 11 - 13, CentOS
-Stream 9 / 10 (tested on Jenkins, see [Tests](#tests)) and Raspberry Pi OS (not tested automatically). Ubuntu 18.04 /
+Supported targets: hosts with Python 3.9 or newer (ansible-core 2.22): Ubuntu 22.04 / 24.04, Debian 12 / 13, CentOS
+Stream 9 / 10 (tested on Jenkins, see [Tests](#tests)) and Raspberry Pi OS (not tested automatically). Debian 11 is end
+of life and no longer tested. Ubuntu 18.04 /
 20.04 and CentOS 7 / 8 ship an older Python: they are no longer tested and only work with a newer Python installed first
 (see [Execution environment](#execution-environment)); their molecule scenarios are kept but not run. The capability
 supports the deployment type `KUBERNETES` and has no cluster member types (one host, connection type `ssh`).
@@ -168,7 +169,7 @@ that. Approach and limits: `ee/README.md` (section *Molecule tests*) in
 | Ubuntu 22.04 | ✓ `Ubuntu 22.04 64-bit` | – |
 | Debian 13 | ✓ `Debian 13 64-bit` | – |
 | Debian 12 | ✓ `Debian 12 64-bit` | – |
-| Debian 11 | ✓ `Debian 11 64-bit (Ansible)` | – |
+| Debian 11 | – (end of life; scenarios kept, not run) | – |
 | CentOS 10 Stream | ✓ `CentOS 10 Stream 64-bit` | – |
 | CentOS 9 Stream | ✓ `CentOS 9 Stream 64-bit` | – |
 | Raspbian | – (scenarios disabled) | – |
